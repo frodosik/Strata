@@ -117,10 +117,16 @@ const MODES = {
 const mode = process.argv[2] || MODES[process.env.GITHUB_EVENT_NAME] || 'sweep';
 const bot = require(path.join(__dirname, 'reset-bot.js'));
 
-(async () => {
-  try {
-    await bot[mode]({ github, context, core });
-  } catch (e) {
-    core.setFailed('intake-runner ' + mode + ' failed: ' + (e && e.message ? e.message : e));
-  }
-})();
+// Exported for local verification only (scripts-test); the CLI path below runs
+// only when this file is the entry point.
+if (require.main !== module) {
+  module.exports = { github, context, core, api };
+} else {
+  (async () => {
+    try {
+      await bot[mode]({ github, context, core });
+    } catch (e) {
+      core.setFailed('intake-runner ' + mode + ' failed: ' + (e && e.message ? e.message : e));
+    }
+  })();
+}
