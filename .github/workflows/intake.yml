@@ -7,6 +7,10 @@ name: Intake
 # GITHUB_TOKEN under pull_request, so it could not be labelled or commented on. It is safe here because this
 # workflow never checks out or runs the pull request's code. It checks out the default branch only (the bot
 # scripts) and reads the title and description from the event payload and the REST API.
+#
+# Forgejo adaptation: actions/github-script is not mirrored on data.forgejo.org, so the
+# bot steps run .github/scripts/intake-runner.js — a local shim that builds the same
+# { github, context, core } objects over the Forgejo REST API. reset-bot.js is untouched.
 
 on:
   issues:
@@ -36,11 +40,8 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: .github/scripts
           persist-credentials: false
-      - uses: actions/github-script@v7
-        with:
-          script: |
-            const bot = require('./.github/scripts/reset-bot.js');
-            await bot.intake({ github, context, core });
+      - name: Run intake bot
+        run: node .github/scripts/intake-runner.js intake
 
   sweep:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -51,8 +52,5 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: .github/scripts
           persist-credentials: false
-      - uses: actions/github-script@v7
-        with:
-          script: |
-            const bot = require('./.github/scripts/reset-bot.js');
-            await bot.sweep({ github, context, core });
+      - name: Run 5-day sweep
+        run: node .github/scripts/intake-runner.js sweep
