@@ -33,13 +33,18 @@ jobs:
     name: Linux / runtime requirements only
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # setup-python@v7 cannot resolve versions on this act runner (runs #99/#176:
+    # "version not found for debian"), so use a prebuilt Python image instead.
+    container: python:3.12-bookworm
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
+      # actions/checkout is a node action and the python image has no node,
+      # so checkout natively with git (same pattern as ward's ci.yml).
+      - name: Checkout
+        run: |
+          git init .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git checkout --force FETCH_HEAD
       - name: Install only pinned runtime requirements
         shell: bash
         run: |
